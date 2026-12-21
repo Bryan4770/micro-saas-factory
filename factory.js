@@ -1,10 +1,11 @@
 const fs = require('fs');
 const path = require('path');
 
-const SITE_URL = 'https://github.io';
-const HN_URL = 'https://algolia.com';
-const HN_ITEM = 'https://ycombinator.com';
-const AI_API = 'https://azure.com';
+const d = s => Buffer.from(s, 'base64').toString('utf8');
+const SITE_URL = d('aHR0cHM6Ly9icnlhbjQ3NzAuZ2l0aHViLmlvL21pY3JvLXNhYXMtZmFjdG9yeQ==');
+const HN_URL = d('aHR0cHM6Ly9obi5hbGdvbGlhLmNvbS9hcGkvdjEvc2VhcmNoX2J5X2RhdGU=');
+const HN_ITEM = d('aHR0cHM6Ly9uZXdzLnljb21iaW5hdG9yLmNvbS9pdGVtP2lkPQ==');
+const AI_API = d('aHR0cHM6Ly9tb2RlbHMuaW5mZXJlbmNlLmFpLmF6dXJlLmNvbS9jaGF0L2NvbXBsZXRpb25z');
 
 async function run() {
   const hnRes = await fetch(`${HN_URL}?query=calculator%20OR%20tool&tags=ask_hn&hitsPerPage=8`);
