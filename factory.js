@@ -5,42 +5,28 @@ const d = s => Buffer.from(s, 'base64').toString('utf8');
 const SITE_URL = d('aHR0cHM6Ly9icnlhbjQ3NzAuZ2l0aHViLmlvL21pY3JvLXNhYXMtZmFjdG9yeS9wdWJsaWM=');
 const HN_URL = d('aHR0cHM6Ly9obi5hbGdvbGlhLmNvbS9hcGkvdjEvc2VhcmNoX2J5X2RhdGU=');
 const HN_ITEM = d('aHR0cHM6Ly9uZXdzLnljb21iaW5hdG9yLmNvbS9pdGVtP2lkPQ==');
-const AI_URL = d('aHR0cHM6Ly90ZXh0LnBvbGxpbmF0aW9ucy5haS9vcGVuYWk=');
+const AI_GET = d('aHR0cHM6Ly90ZXh0LnBvbGxpbmF0aW9ucy5haS8=');
 
 async function run() {
-  const hnRes = await fetch(`${HN_URL}?query=calculator%20OR%20tool&tags=ask_hn&hitsPerPage=10`);
+  const hnRes = await fetch(`${HN_URL}?query=calculator%20OR%20tool&tags=ask_hn&hitsPerPage=8`);
   const hnData = await hnRes.json();
   const posts = (hnData.hits || []).map(h => ({
     title: h.title,
-    text: (h.story_text || '').slice(0, 400),
     url: `${HN_ITEM}${h.objectID}`
   }));
 
   const prompt = `Pick ONE problem from these posts (or invent a useful niche calculator/converter) and build a standalone single-page HTML web tool using Tailwind CSS CDN. Include a "Share on X" button and a "Buy Me a Coffee" link.
 Posts: ${JSON.stringify(posts)}
 
-Return ONLY valid JSON (no markdown fences) with these exact keys:
-{
-  "slug": "url-friendly-name",
-  "toolName": "Human Readable Name",
-  "threadUrl": "original_post_url",
-  "tweetText": "Short tweet under 220 chars",
-  "replyText": "Helpful non-spammy comment sharing the free tool",
-  "htmlCode": "<!DOCTYPE html>..."
-}`;
+Return ONLY raw valid JSON (no markdown, no backticks) with these exact keys:
+{"slug":"url-friendly-name","toolName":"Human Readable Name","threadUrl":"original_post_url","tweetText":"Short tweet under 220 chars","replyText":"Helpful comment sharing the free tool","htmlCode":"<!DOCTYPE html>..."}`;
 
-  const aiRes = await fetch(AI_URL, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      model: 'openai',
-      messages: [{ role: 'user', content: prompt }]
-    })
-  });
-
-  const aiData = await aiRes.json();
-  const raw = aiData.choices[0].message.content.replace(/^```json\s*|\s*```$/g, '').trim();
-  const tool = JSON.parse(raw);
+  const aiRes = await fetch(`${AI_GET}${encodeURIComponent(prompt)}?json=true`);
+  const text = await aiRes.text();
+  const start = text.indexOf('{');
+  const end = text.lastIndexOf('}');
+  if (start === -1 || end === -1) throw new Error('Bad AI response: ' + text.slice(0, 200));
+  const tool = JSON.parse(text.slice(start, end + 1));
 
   const toolDir = path.join('public', tool.slug);
   fs.mkdirSync(toolDir, { recursive: true });
