@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SaaS MRR & Runway Calculator</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen flex items-center justify-center p-6">
+  <div class="max-w-lg w-full bg-white rounded-2xl shadow-lg p-8 space-y-6">
+    <div>
+      <a href="../" class="text-sm text-blue-600 hover:underline">&larr; All Tools</a>
+      <h1 class="text-2xl font-bold mt-2">SaaS MRR & Runway Calculator</h1>
+      <p class="text-slate-500 text-sm">Estimate monthly recurring revenue, annual run rate, and cash runway.</p>
+    </div>
+    <div class="space-y-4">
+      <div>
+        <label class="block text-sm font-medium">Active Customers</label>
+        <input id="customers" type="number" value="120" class="mt-1 w-full border rounded-lg p-2.5" oninput="calc()" />
+      </div>
+      <div>
+        <label class="block text-sm font-medium">Average Price per Month ($)</label>
+        <input id="price" type="number" value="29" class="mt-1 w-full border rounded-lg p-2.5" oninput="calc()" />
+      </div>
+      <div>
+        <label class="block text-sm font-medium">Monthly Expenses ($)</label>
+        <input id="expenses" type="number" value="1500" class="mt-1 w-full border rounded-lg p-2.5" oninput="calc()" />
+      </div>
+      <div>
+        <label class="block text-sm font-medium">Cash in Bank ($)</label>
+        <input id="cash" type="number" value="15000" class="mt-1 w-full border rounded-lg p-2.5" oninput="calc()" />
+      </div>
+    </div>
+    <div class="bg-slate-100 rounded-xl p-4 grid grid-cols-3 gap-4 text-center">
+      <div><div class="text-xs text-slate-500">MRR</div><div id="mrr" class="text-lg font-bold text-blue-600">$3,480</div></div>
+      <div><div class="text-xs text-slate-500">ARR</div><div id="arr" class="text-lg font-bold text-emerald-600">$41,760</div></div>
+      <div><div class="text-xs text-slate-500">Status</div><div id="runway" class="text-lg font-bold">Profitable</div></div>
+    </div>
+    <div class="flex gap-3 pt-2">
+      <a href="https://twitter.com/intent/tweet" target="_blank" class="flex-1 text-center bg-black text-white py-2.5 rounded-lg text-sm font-medium">Share on X</a>
+      <a href="https://buymeacoffee.com" target="_blank" class="flex-1 text-center bg-amber-400 text-slate-900 py-2.5 rounded-lg text-sm font-medium">Buy Me a Coffee</a>
+    </div>
+  </div>
+  <script>
+    function calc() {
+      const c = +document.getElementById('customers').value || 0;
+      const p = +document.getElementById('price').value || 0;
+      const e = +document.getElementById('expenses').value || 0;
+      const cash = +document.getElementById('cash').value || 0;
+      const mrr = c * p;
+      const net = mrr - e;
+      document.getElementById('mrr').textContent = '$' + mrr.toLocaleString();
+      document.getElementById('arr').textContent = '$' + (mrr * 12).toLocaleString();
+      document.getElementById('runway').textContent = net >= 0 ? 'Profitable' : Math.max(1, Math.floor(cash / Math.abs(net))) + ' mos';
+    }
+    calc();
+  </script>
+</body>
+</html>
