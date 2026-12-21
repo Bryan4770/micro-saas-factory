@@ -28,13 +28,15 @@ Return ONLY raw valid JSON (no markdown, no backticks) with these exact keys:
   if (start === -1 || end === -1) throw new Error('Bad AI response: ' + text.slice(0, 200));
   const tool = JSON.parse(text.slice(start, end + 1));
 
-  const slug = String(tool.slug || 'micro-tool-' + Date.now()).replace(/[^a-z0-9-]/gi, '-').toLowerCase();
-  const toolName = String(tool.toolName || 'Free Micro Tool');
-  const htmlCode = typeof tool.htmlCode === 'string' ? tool.htmlCode : JSON.stringify(tool.htmlCode);
+  const rawHtml = tool.htmlCode || tool.html || tool.code || Object.values(tool).find(v => typeof v === 'string' && v.includes('<html')) || '';
+  if (!rawHtml) throw new Error('AI JSON missing HTML. Keys were: ' + Object.keys(tool).join(', ') + ' | Full: ' + text.slice(0, 300));
+
+  const slug = String(tool.slug || tool.name || 'micro-tool-' + Date.now()).replace(/[^a-z0-9-]/gi, '-').toLowerCase();
+  const toolName = String(tool.toolName || tool.title || tool.name || 'Free Micro Tool');
 
   const toolDir = path.join('public', slug);
   fs.mkdirSync(toolDir, { recursive: true });
-  fs.writeFileSync(path.join(toolDir, 'index.html'), htmlCode, 'utf8');
+  fs.writeFileSync(path.join(toolDir, 'index.html'), rawHtml, 'utf8');
 
   let indexHtml = fs.readFileSync('public/index.html', 'utf8');
   const linkItem = `<li><a href="./${slug}/" class="text-blue-600 underline font-medium">${toolName}</a></li>\n      <!-- TOOLS_LIST -->`;
