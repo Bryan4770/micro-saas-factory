@@ -21,7 +21,7 @@ Posts: ${JSON.stringify(posts)}
 Return ONLY raw valid JSON (no markdown, no backticks) with these exact keys:
 {"slug":"url-friendly-name","toolName":"Human Readable Name","threadUrl":"original_post_url","tweetText":"Short tweet under 220 chars","replyText":"Helpful comment sharing the free tool","htmlCode":"<!DOCTYPE html>..."}`;
 
-  const aiRes = await fetch(`${AI_GET}${encodeURIComponent(prompt)}?json=true`);
+  const aiRes = await fetch(`${AI_GET}${encodeURIComponent(prompt)}?model=openai/gpt-5.4-nano&json=true`);
   const text = await aiRes.text();
   const start = text.indexOf('{');
   const end = text.lastIndexOf('}');
@@ -29,10 +29,10 @@ Return ONLY raw valid JSON (no markdown, no backticks) with these exact keys:
   const tool = JSON.parse(text.slice(start, end + 1));
 
   const rawHtml = tool.htmlCode || tool.html || tool.code || Object.values(tool).find(v => typeof v === 'string' && v.includes('<html')) || '';
-  if (!rawHtml) throw new Error('AI JSON missing HTML. Keys were: ' + Object.keys(tool).join(', ') + ' | Full: ' + text.slice(0, 300));
+  if (!rawHtml) throw new Error('AI JSON missing HTML: ' + text.slice(0, 300));
 
-  const slug = String(tool.slug || tool.name || 'micro-tool-' + Date.now()).replace(/[^a-z0-9-]/gi, '-').toLowerCase();
-  const toolName = String(tool.toolName || tool.title || tool.name || 'Free Micro Tool');
+  const slug = String(tool.slug || 'micro-tool-' + Date.now()).replace(/[^a-z0-9-]/gi, '-').toLowerCase();
+  const toolName = String(tool.toolName || 'Free Micro Tool');
 
   const toolDir = path.join('public', slug);
   fs.mkdirSync(toolDir, { recursive: true });
