@@ -28,20 +28,24 @@ Return ONLY raw valid JSON (no markdown, no backticks) with these exact keys:
   if (start === -1 || end === -1) throw new Error('Bad AI response: ' + text.slice(0, 200));
   const tool = JSON.parse(text.slice(start, end + 1));
 
-  const toolDir = path.join('public', tool.slug);
+  const slug = String(tool.slug || 'micro-tool-' + Date.now()).replace(/[^a-z0-9-]/gi, '-').toLowerCase();
+  const toolName = String(tool.toolName || 'Free Micro Tool');
+  const htmlCode = typeof tool.htmlCode === 'string' ? tool.htmlCode : JSON.stringify(tool.htmlCode);
+
+  const toolDir = path.join('public', slug);
   fs.mkdirSync(toolDir, { recursive: true });
-  fs.writeFileSync(path.join(toolDir, 'index.html'), tool.htmlCode);
+  fs.writeFileSync(path.join(toolDir, 'index.html'), htmlCode, 'utf8');
 
   let indexHtml = fs.readFileSync('public/index.html', 'utf8');
-  const linkItem = `<li><a href="./${tool.slug}/" class="text-blue-600 underline font-medium">${tool.toolName}</a></li>\n      <!-- TOOLS_LIST -->`;
+  const linkItem = `<li><a href="./${slug}/" class="text-blue-600 underline font-medium">${toolName}</a></li>\n      <!-- TOOLS_LIST -->`;
   indexHtml = indexHtml.replace('<!-- TOOLS_LIST -->', linkItem);
-  fs.writeFileSync('public/index.html', indexHtml);
+  fs.writeFileSync('public/index.html', indexHtml, 'utf8');
 
   console.log('=== NEW TOOL CREATED ===');
-  console.log('LIVE URL:', `${SITE_URL}/${tool.slug}/`);
-  console.log('TWEET:', `${tool.tweetText} ${SITE_URL}/${tool.slug}/`);
-  console.log('THREAD URL:', tool.threadUrl);
-  console.log('COPY-PASTE REPLY:', `${tool.replyText} ${SITE_URL}/${tool.slug}/`);
+  console.log('LIVE URL:', `${SITE_URL}/${slug}/`);
+  console.log('TWEET:', `${tool.tweetText || toolName} ${SITE_URL}/${slug}/`);
+  console.log('THREAD URL:', tool.threadUrl || '');
+  console.log('COPY-PASTE REPLY:', `${tool.replyText || 'Built a free tool for this:'} ${SITE_URL}/${slug}/`);
 }
 
 run().catch(err => { console.error(err); process.exit(1); });
