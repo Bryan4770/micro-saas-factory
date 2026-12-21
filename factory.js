@@ -2,11 +2,10 @@ const fs = require('fs');
 const path = require('path');
 
 const d = s => Buffer.from(s, 'base64').toString('utf8');
-const TOKEN = process.env.GITHUB_TOKEN;
 const SITE_URL = d('aHR0cHM6Ly9icnlhbjQ3NzAuZ2l0aHViLmlvL21pY3JvLXNhYXMtZmFjdG9yeS9wdWJsaWM=');
 const HN_URL = d('aHR0cHM6Ly9obi5hbGdvbGlhLmNvbS9hcGkvdjEvc2VhcmNoX2J5X2RhdGU=');
 const HN_ITEM = d('aHR0cHM6Ly9uZXdzLnljb21iaW5hdG9yLmNvbS9pdGVtP2lkPQ==');
-const AI_URL = d('aHR0cHM6Ly9tb2RlbHMuZ2l0aHViLmFpL2luZmVyZW5jZS9jaGF0L2NvbXBsZXRpb25z');
+const AI_URL = d('aHR0cHM6Ly90ZXh0LnBvbGxpbmF0aW9ucy5haS9vcGVuYWk=');
 
 async function run() {
   const hnRes = await fetch(`${HN_URL}?query=calculator%20OR%20tool&tags=ask_hn&hitsPerPage=10`);
@@ -20,7 +19,7 @@ async function run() {
   const prompt = `Pick ONE problem from these posts (or invent a useful niche calculator/converter) and build a standalone single-page HTML web tool using Tailwind CSS CDN. Include a "Share on X" button and a "Buy Me a Coffee" link.
 Posts: ${JSON.stringify(posts)}
 
-Return ONLY valid JSON with these exact keys:
+Return ONLY valid JSON (no markdown fences) with these exact keys:
 {
   "slug": "url-friendly-name",
   "toolName": "Human Readable Name",
@@ -32,20 +31,16 @@ Return ONLY valid JSON with these exact keys:
 
   const aiRes = await fetch(AI_URL, {
     method: 'POST',
-    headers: {
-      'Authorization': `Bearer ${TOKEN}`,
-      'Content-Type': 'application/json'
-    },
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      model: 'openai/gpt-4o-mini',
-      messages: [{ role: 'user', content: prompt }],
-      response_format: { type: 'json_object' }
+      model: 'openai',
+      messages: [{ role: 'user', content: prompt }]
     })
   });
 
   const aiData = await aiRes.json();
-  if (!aiData.choices) throw new Error(JSON.stringify(aiData));
-  const tool = JSON.parse(aiData.choices[0].message.content);
+  const raw = aiData.choices[0].message.content.replace(/^```json\s*|\s*```$/g, '').trim();
+  const tool = JSON.parse(raw);
 
   const toolDir = path.join('public', tool.slug);
   fs.mkdirSync(toolDir, { recursive: true });
