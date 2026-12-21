@@ -5,24 +5,38 @@ const d = s => Buffer.from(s, 'base64').toString('utf8');
 const TOKEN = process.env.GITHUB_TOKEN;
 const SITE_URL = d('aHR0cHM6Ly9icnlhbjQ3NzAuZ2l0aHViLmlvL21pY3JvLXNhYXMtZmFjdG9yeS9wdWJsaWM=');
 const REDDIT_BASE = d('aHR0cHM6Ly93d3cucmVkZGl0LmNvbQ==');
+const PULLPUSH_URL = d('aHR0cHM6Ly9hcGkucHVsbHB1c2guaW8vcmVkZGl0L3NlYXJjaC9zdWJtaXNzaW9uLw==');
+const HN_URL = d('aHR0cHM6Ly9obi5hbGdvbGlhLmNvbS9hcGkvdjEvc2VhcmNoX2J5X2RhdGU=');
 const AI_URL = d('aHR0cHM6Ly9tb2RlbHMuaW5mZXJlbmNlLmFpLmF6dXJlLmNvbS9jaGF0L2NvbXBsZXRpb25z');
 
-async function run() {
-  const subs = ['freelance', 'smallbusiness', 'excel', 'SideProject'].join('+');
-  const q = encodeURIComponent('"is there a tool" OR "hate calculating" OR "wish there was a calculator"');
-  const redditUrl = `${REDDIT_BASE}/r/${subs}/search.json?q=${q}&restrict_sr=on&sort=new&t=week&limit=15`;
+async function getPosts() {
+  try {
+    const res = await fetch(`${PULLPUSH_URL}?subreddit=freelance,smallbusiness,excel,SideProject&q=calculator&size=10`);
+    if (res.ok) {
+      const data = await res.json();
+      if (data.data?.length) {
+        return data.data.map(p => ({
+          title: p.title,
+          text: (p.selftext || '').slice(0, 400),
+          url: `${REDDIT_BASE}${p.permalink || ''}`
+        }));
+      }
+    }
+  } catch (e) {}
 
-  const res = await fetch(redditUrl, {
-    headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) MicroSaasFactory/1.0' }
-  });
-  const data = await res.json();
-  const posts = (data.data?.children || []).map(p => ({
-    title: p.data.title,
-    text: (p.data.selftext || '').slice(0, 400),
-    url: `${REDDIT_BASE}${p.data.permalink}`
+  const hnRes = await fetch(`${HN_URL}?query=calculator%20OR%20tool&tags=ask_hn&hitsPerPage=10`);
+  const hnData = await hnRes.json();
+  return (hnData.hits || []).map(h => ({
+    title: h.title,
+    text: (h.story_text || '').slice(0, 400),
+    url: `https://ycombinator.com{h.objectID}`
   }));
+}
 
-  const prompt = `Pick ONE problem from these Reddit posts and build a standalone single-page HTML web tool (calculator, generator, or converter) using Tailwind CSS CDN. Include a "Share on X" button and a "Buy Me a Coffee" link.
+async function run() {
+  const posts = await getPosts();
+
+  const prompt = `Pick ONE problem from these posts (or invent a high-demand niche calculator/converter if posts are vague) and build a standalone single-page HTML web tool using Tailwind CSS CDN. Include a "Share on X" button and a "Buy Me a Coffee" link.
 Posts: ${JSON.stringify(posts)}
 
 Return ONLY valid JSON with these exact keys:
@@ -64,8 +78,8 @@ Return ONLY valid JSON with these exact keys:
   console.log('=== NEW TOOL CREATED ===');
   console.log('LIVE URL:', `${SITE_URL}/${tool.slug}/`);
   console.log('TWEET:', `${tool.tweetText} ${SITE_URL}/${tool.slug}/`);
-  console.log('REDDIT THREAD:', tool.redditUrl);
-  console.log('REDDIT REPLY:', `${tool.redditReply} ${SITE_URL}/${tool.slug}/`);
+  console.log('THREAD URL:', tool.redditUrl);
+  console.log('COPY-PASTE REPLY:', `${tool.redditReply} ${SITE_URL}/${tool.slug}/`);
 }
 
 run().catch(err => { console.error(err); process.exit(1); });
