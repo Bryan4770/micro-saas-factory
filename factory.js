@@ -7,6 +7,7 @@ const SITE_URL = d('aHR0cHM6Ly9icnlhbjQ3NzAuZ2l0aHViLmlvL21pY3JvLXNhYXMtZmFjdG9y
 const REDDIT_BASE = d('aHR0cHM6Ly93d3cucmVkZGl0LmNvbQ==');
 const PULLPUSH_URL = d('aHR0cHM6Ly9hcGkucHVsbHB1c2guaW8vcmVkZGl0L3NlYXJjaC9zdWJtaXNzaW9uLw==');
 const HN_URL = d('aHR0cHM6Ly9obi5hbGdvbGlhLmNvbS9hcGkvdjEvc2VhcmNoX2J5X2RhdGU=');
+const HN_ITEM = d('aHR0cHM6Ly9uZXdzLnljb21iaW5hdG9yLmNvbS9pdGVtP2lkPQ==');
 const AI_URL = d('aHR0cHM6Ly9tb2RlbHMuaW5mZXJlbmNlLmFpLmF6dXJlLmNvbS9jaGF0L2NvbXBsZXRpb25z');
 
 async function getPosts() {
@@ -29,7 +30,7 @@ async function getPosts() {
   return (hnData.hits || []).map(h => ({
     title: h.title,
     text: (h.story_text || '').slice(0, 400),
-    url: `https://ycombinator.com{h.objectID}`
+    url: `${HN_ITEM}${h.objectID}`
   }));
 }
 
