@@ -8,10 +8,15 @@ on:
 permissions:
   contents: write
   models: read
+  pages: write
+  id-token: write
 
 jobs:
   build-tool:
     runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -21,10 +26,19 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: node factory.js
-      - name: Publish to GitHub Pages
+      - name: Commit new tool to repo
         run: |
           git config user.name "Micro-SaaS Bot"
           git config user.email "bot@https://github.com"
           git add public/
           git commit -m "Build new weekly micro-tool" || exit 0
           git push
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: 'public'
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
